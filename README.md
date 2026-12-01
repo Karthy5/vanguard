@@ -95,4 +95,4 @@ The results go to `data/correlations.csv`.
 
 1. Drop the feature groups that don't help (events, special days) and retest.
 2. Plug a partner's live demand counts into the next-hour model, which public data can't supply.
-3. Run the correlation analysis on Solo's outcomes, and log the live-only signals.
+3. Run the correlation analysis on a partner's outcomes, and log the live-only signals.
