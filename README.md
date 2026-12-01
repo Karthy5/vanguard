@@ -44,6 +44,10 @@ The main points:
 
 ## How to run it
 
+**Fastest: on your own computer.** Unzip `vanguard-twin-nyc.zip`, then double-click `run_local.bat` on Windows, or run `bash run_local.sh` on macOS or Linux. It installs everything, runs the full validation on all CPU cores and opens the results in your browser. The first run takes about 25–40 minutes, mostly downloading; re-runs take about 10.
+
+**Or in Google Colab:**
+
 1. Put `vanguard-twin-nyc.zip` anywhere in your Google Drive.
 2. Open `validate_signals.ipynb` in Google Colab.
 3. Choose **Runtime → Run all** and approve the Drive sign-in. If you don't use Drive, pick the zip when the upload box appears.
