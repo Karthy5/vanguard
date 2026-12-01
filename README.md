@@ -52,14 +52,15 @@ The main points:
 2. Open `validate_signals.ipynb` in Google Colab.
 3. Choose **Runtime → Run all** and approve the Drive sign-in. If you don't use Drive, pick the zip when the upload box appears.
 
-The notebook sets up everything itself; nothing needs to be deployed. A full run takes about 25 minutes, most of it downloading 24 months of trip data. Re-runs keep the downloaded data, so they take about 10 minutes.
+The notebook sets up everything itself; nothing needs to be deployed. A full run takes 60–90 minutes on free Colab (2 CPU cores), most of it downloading 36 months of trip data and training. Re-runs keep the downloaded data.
 
 To run the API locally, unzip the project, then:
 
 ```bash
 pip install -r requirements.txt
-python -m vanguard.build      # trip model (24 months)
+python -m vanguard.build      # trip data (36 months)
 python -m vanguard.extras     # parking, transit, crashes, curb
+python -m vanguard.experiments  # trains and saves the forecast model the API serves
 python app.py                 # http://localhost:5000/api/v1/signals
 ```
 
