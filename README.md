@@ -10,8 +10,8 @@ It uses public data only. It contains no partner or user data.
 
 | File | What it is |
 |---|---|
-| `validate_signals_run.ipynb` | **Start here.** A completed validation run with every result and chart included. You can read it without running anything. |
-| `validate_signals.ipynb` | The same notebook without outputs, for running it yourself. |
+| `validate_signals_run.ipynb` | **Start here.** A completed validation run (Nov 30) with every result and chart included. You can read it without running anything. |
+| `validate_signals.ipynb` | The latest notebook without outputs, for running it yourself. It also tests the new feature groups below. |
 | `vanguard-twin-nyc.zip` | The full project: the Flask API, data pipeline, models, tests and API docs (`API.md` inside). |
 
 ## Latest validation run (Nov 30, 2026)
@@ -59,14 +59,42 @@ python -m vanguard.extras     # parking, transit, crashes, curb
 python app.py                 # http://localhost:5000/api/v1/signals
 ```
 
-## Using it with your own data
+## New: four more feature groups (results pending the next run)
 
-These signals are most useful joined to the outcomes a platform actually measures, such as earnings per hour, acceptance rates or wait times. Every response is keyed by **taxi zone + hour**, so those outcomes can be joined directly and the signals used as features or checked for correlation. That join stays on your side: the API never receives or stores your data.
+The Nov 30 run used zone, hour, weekday, month, US federal holidays and citywide rain. The latest version adds a fifth model, **gbm+all**, with four more groups:
+
+| Group | What it adds |
+|---|---|
+| NYC special days | New Year's Eve, Christmas Eve, Thanksgiving eve and Black Friday, the Marathon, Pride, St. Patrick's Day, Halloween, July 3 |
+| Recent demand | Trips in the same zone at the same hour yesterday and last week, and the 7-day same-hour average. Only data at least a day old is used, so it's fair for forecasts up to 24 hours ahead. |
+| Permitted-event history | NYC permitted events (about 28,000 a month) placed in each zone by police precinct: events active, closing a street, starting, and letting out |
+| Borough weather | Rain, snow, snow over the last day, cold (below 25°F) and heat (above 90°F) in each zone's own borough instead of one citywide reading |
+
+On the largest training window, the model is also refit with each group left out in turn, so the notebook shows what each group adds on its own. Run `validate_signals.ipynb` to get these numbers; they are not in the completed run above yet.
+
+## Using it with your own data: seeing the covariates
+
+The public signals can only predict public trip counts. The bigger opportunity is to see how they move with the outcomes a platform actually measures. Here's the plan:
+
+**1. Export outcomes by zone and hour (on your side).** A CSV with `zone` (TLC taxi zone id), `ts` (the hour, NYC local time) and any numeric outcomes, such as earnings per hour, offers, acceptance rate or wait minutes. Aggregates are enough; no worker-level rows are needed.
+
+**2. Run the correlation tool locally.**
+```bash
+python -m vanguard.correlate your_outcomes.csv
+```
+It joins your file to the historical signals on your machine. Nothing is sent anywhere. For every outcome and signal it reports:
+- **corr:** the plain correlation.
+- **corr_adj:** the correlation after removing each zone's usual weekday-by-hour pattern, so "rush hour is busy" doesn't count. This is the number to trust.
+- **effect:** for on/off signals (rain, snow, events, special days), how much higher or lower the outcome is when the signal is on, with a 95% interval.
+
+The results go to `data/correlations.csv`.
+
+**3. Start logging the live-only signals.** Traffic, transit alerts and Citi Bike have no public history. Calling `/api/v1/signals` every hour and storing the responses builds that history, so those signals can go through the same analysis after a few weeks.
+
+**4. Confirm with a test.** Correlation shows which signals matter; an A/B test (signal-informed suggestions vs. none) shows whether acting on them improves the outcome.
 
 ## Next steps
 
-The model already uses zone, hour, weekday, month, US federal holidays and the day before each holiday, plus citywide rain. These are the improvements expected to help most, roughly in order:
-1. Recent-demand features: the same hour yesterday and last week in each zone.
-2. Event history (NYC permitted events) by zone and hour.
-3. NYC special days that aren't federal holidays, such as New Year's Eve, the Marathon and Thanksgiving week.
-4. Weather by borough instead of one reading for the whole city, plus snow and extreme cold.
+1. Run the latest notebook to measure the four new feature groups.
+2. Keep the groups that improve accuracy, and add the winning model to the live API.
+3. Run the correlation analysis on partner outcomes and log the live-only signals.
