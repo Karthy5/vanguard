@@ -4,43 +4,49 @@ Vanguard combines NYC public data and live public feeds into one API. For every 
 
 It uses public data only. It contains no partner or user data.
 
-[![Open in Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/Karthy5/vanguard/blob/main/validate_signals_run.ipynb)
+[![Open in Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/Karthy5/vanguard/blob/main/validate_signals.ipynb) (run it yourself)
 
 ## What's in this repo
 
 | File | What it is |
 |---|---|
-| `validate_signals_run.ipynb` | **Start here.** A completed validation run (Nov 30) with every result and chart included. You can read it without running anything. |
+| `validate_signals_run.html` | **Start here.** The latest completed run (Dec 1) with every result and chart. Download and open in a browser. |
+| `validate_signals_run.ipynb` | The earlier completed run (Nov 30), openable in Colab. |
 | `validate_signals.ipynb` | The latest notebook without outputs, for running it yourself. It tests the upgraded model below. |
 | `vanguard-twin-nyc.zip` | The full project: the Flask API, data pipeline, models, tests and API docs (`API.md` inside). |
 
-## Latest validation run (Nov 30, 2026)
+## Latest validation run (Dec 1, 2026)
 
-**Verdict: PASS with warnings.** 55 checks passed, 3 warnings, 0 failed, 1 skipped.
+**Verdict: PASS with warnings.** 74 checks passed, 13 warnings, 0 failed, 1 skipped. Full output: [`validate_signals_run.html`](validate_signals_run.html) (download and open in a browser).
 
-- **Data:** the model was calibrated on **174,963,607** NYC TLC high-volume for-hire trips from Oct 2024 to Sep 2026 (24 months).
-- **Sources:** all 6 public datasets built successfully, and 8 of 9 live feeds are live. Events are skipped because no Ticketmaster key is set.
-- **Cross-checks:** live weather matches the National Weather Service (42.4°F vs. 43.0°F), and traffic speeds match NYC DOT exactly.
+- **Data:** **263,509,572** NYC TLC high-volume for-hire trips, Oct 2023 to Sep 2026 (36 months).
+- **Sources:** all public datasets built, and 8 of 9 live feeds are live. Events are skipped because no Ticketmaster key is set.
 - **API:** every endpoint and field passed its checks.
 
-The three warnings are expected and are explained below:
-- No API key is set for the test run.
-- The rain coefficient in the simple model is not statistically significant.
-- Weather does not improve pay-per-trip forecasts.
+### Model results
 
-### Model results: how far ahead of the old baseline
+All results are measured on the last 60 days (Aug 1 to Sep 30, 2026), which no model trained on. Weather inputs are forecasts as they existed at the time, not measured weather.
 
-All results are measured on a 60-day holdout the model never saw during training.
+| Model (34 months of training data) | Trip forecast error vs. old baseline |
+|---|---|
+| Boosted trees, calendar only | 9.7% lower |
+| **Public data, tuned (served by the API)** | **14.6% lower** |
+| With live demand data, day ahead | 20.6% lower |
+| With live demand data, next hour (tuned) | **39.5% lower** |
 
-| Training data | Trip forecast error vs. old baseline | Pay per trip |
+**What public signals add on top of a model that already uses live demand data:**
+
+| Forecast | Overall | In rain hours |
 |---|---|---|
-| 1–6 months | 0–1% better | about the same |
-| 12 months | **8.6% better** | 0.2% better |
-| 18 months | **8.7% better** | 1.6% better |
+| Next hour | 0.6% lower error | **2.7% lower error** |
+| Day ahead | 0.2% lower error | 1.1% lower error |
 
 The main points:
-- **More history matters.** The upgraded model (LightGBM) only pulls ahead once it has a year or more of data.
-- **Citywide weather is a weak signal.** It helps in rain hours with 18 months of data (4.1% lower error) but not reliably across training windows.
+- **Public data alone** beats the standard baseline by 14.6%, mostly from the better model, tuning and borough weather forecasts.
+- **Live demand is the strongest signal by far.** Recent demand in the zone accounts for about 20 points on its own. TLC trips stand in for a partner's live counts here.
+- **On top of a partner's own data, public signals help most in bad weather.** Weather is the one public signal that clearly earns its place.
+- **Events and special days don't help yet.** Even street-closing events slightly hurt accuracy, so they are candidates to drop.
+- **Pay per trip** is hard to predict from public data. Only live demand improves it, by 29%.
 
 ## How to run it
 
@@ -63,26 +69,6 @@ python -m vanguard.extras     # parking, transit, crashes, curb
 python -m vanguard.experiments  # trains and saves the forecast model the API serves
 python app.py                 # http://localhost:5000/api/v1/signals
 ```
-
-## New: the strongest forecast we can build (results pending the next run)
-
-The latest version builds the best trip forecast that public data allows, serves it live, and measures how much Solo's own live data would add on top.
-
-| Model | Inputs | Usable live today? |
-|---|---|---|
-| **public** | Zone, hour, weekday, month, holidays, plus **NYC special days** (New Year's Eve, Thanksgiving week, the Marathon, Pride and others), **permitted events** (about 28,000 a month, by precinct: active, street closures, start, let-out) and **borough weather from archived forecasts** (rain onset and duration, snow, cold, heat) | **Yes.** The API now serves it as `forecast_trips_per_hr`. |
-| **solo_day** | public + each zone's recent demand at least a day old | With Solo's live counts |
-| **solo_hour** | public + demand in the zone and its 3 nearest zones up to the last hour | With Solo's live counts |
-
-What makes these results trustworthy:
-- **No hindsight weather.** Training uses the forecasts that existed at the time, not measured weather, because measured weather would make the backtest look better than live use.
-- **No peeking.** Every model is scored on the last 60 days, which it never trains on. Tuning (a 10-setting search, with the best 3 averaged) is scored only on a separate validation slice.
-- **Each group earns its place.** On the largest window, every feature group is removed in turn to measure what it adds on its own.
-- **More history.** It trains on 36 months of TLC data (about 260 million trips).
-
-**Why two tracks:** public trip data is published about two months late, so no public source can tell the API what happened an hour ago. The `solo_*` models use TLC trips as a stand-in for Solo's own live counts. The gap between `public` and `solo_hour` is what plugging Solo's data in would be worth.
-
-Run `validate_signals.ipynb` to get these numbers. It takes 60–90 minutes on Colab, or much less on a desktop. The completed run above is from the earlier model.
 
 ## Using it with your own data: seeing the covariates
 
@@ -107,6 +93,6 @@ The results go to `data/correlations.csv`.
 
 ## Next steps
 
-1. Run the latest notebook to measure the upgraded models.
-2. Plug Solo's live demand counts into the next-hour model, which public data can't supply.
+1. Drop the feature groups that don't help (events, special days) and retest.
+2. Plug a partner's live demand counts into the next-hour model, which public data can't supply.
 3. Run the correlation analysis on Solo's outcomes, and log the live-only signals.
