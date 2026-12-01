@@ -70,7 +70,3 @@ The model already uses zone, hour, weekday, month, US federal holidays and the d
 2. Event history (NYC permitted events) by zone and hour.
 3. NYC special days that aren't federal holidays, such as New Year's Eve, the Marathon and Thanksgiving week.
 4. Weather by borough instead of one reading for the whole city, plus snow and extreme cold.
-
-## License
-
-Copyright (c) 2026 Kartick Rajen. All rights reserved. Third-party licenses are in `THIRD_PARTY_NOTICES.md` inside the zip. The data comes from NYC Open Data, NYC TLC, NWS, MTA and Citi Bike under their own public terms.
