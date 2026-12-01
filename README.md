@@ -10,14 +10,13 @@ It uses public data only. It contains no partner or user data.
 
 | File | What it is |
 |---|---|
-| `validate_signals_run.html` | **Start here.** The latest completed run (Dec 1) with every result and chart. Download and open in a browser. |
 | `validate_signals_run.ipynb` | The earlier completed run (Nov 30), openable in Colab. |
 | `validate_signals.ipynb` | The latest notebook without outputs, for running it yourself. It tests the upgraded model below. |
 | `vanguard-twin-nyc.zip` | The full project: the Flask API, data pipeline, models, tests and API docs (`API.md` inside). |
 
 ## Latest validation run (Dec 1, 2026)
 
-**Verdict: PASS with warnings.** 74 checks passed, 13 warnings, 0 failed, 1 skipped. Full output: [`validate_signals_run.html`](validate_signals_run.html) (download and open in a browser).
+**Verdict: PASS with warnings.** 74 checks passed, 13 warnings, 0 failed, 1 skipped.
 
 - **Data:** **263,509,572** NYC TLC high-volume for-hire trips, Oct 2023 to Sep 2026 (36 months).
 - **Sources:** all public datasets built, and 8 of 9 live feeds are live. Events are skipped because no Ticketmaster key is set.
