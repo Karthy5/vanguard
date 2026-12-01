@@ -11,7 +11,7 @@ It uses public data only. It contains no partner or user data.
 | File | What it is |
 |---|---|
 | `validate_signals_run.ipynb` | **Start here.** A completed validation run (Nov 30) with every result and chart included. You can read it without running anything. |
-| `validate_signals.ipynb` | The latest notebook without outputs, for running it yourself. It also tests the new feature groups below. |
+| `validate_signals.ipynb` | The latest notebook without outputs, for running it yourself. It tests the upgraded model below. |
 | `vanguard-twin-nyc.zip` | The full project: the Flask API, data pipeline, models, tests and API docs (`API.md` inside). |
 
 ## Latest validation run (Nov 30, 2026)
@@ -59,18 +59,25 @@ python -m vanguard.extras     # parking, transit, crashes, curb
 python app.py                 # http://localhost:5000/api/v1/signals
 ```
 
-## New: four more feature groups (results pending the next run)
+## New: the strongest forecast we can build (results pending the next run)
 
-The Nov 30 run used zone, hour, weekday, month, US federal holidays and citywide rain. The latest version adds a fifth model, **gbm+all**, with four more groups:
+The latest version builds the best trip forecast that public data allows, serves it live, and measures how much Solo's own live data would add on top.
 
-| Group | What it adds |
-|---|---|
-| NYC special days | New Year's Eve, Christmas Eve, Thanksgiving eve and Black Friday, the Marathon, Pride, St. Patrick's Day, Halloween, July 3 |
-| Recent demand | Trips in the same zone at the same hour yesterday and last week, and the 7-day same-hour average. Only data at least a day old is used, so it's fair for forecasts up to 24 hours ahead. |
-| Permitted-event history | NYC permitted events (about 28,000 a month) placed in each zone by police precinct: events active, closing a street, starting, and letting out |
-| Borough weather | Rain, snow, snow over the last day, cold (below 25°F) and heat (above 90°F) in each zone's own borough instead of one citywide reading |
+| Model | Inputs | Usable live today? |
+|---|---|---|
+| **public** | Zone, hour, weekday, month, holidays, plus **NYC special days** (New Year's Eve, Thanksgiving week, the Marathon, Pride and others), **permitted events** (about 28,000 a month, by precinct: active, street closures, start, let-out) and **borough weather from archived forecasts** (rain onset and duration, snow, cold, heat) | **Yes.** The API now serves it as `forecast_trips_per_hr`. |
+| **solo_day** | public + each zone's recent demand at least a day old | With Solo's live counts |
+| **solo_hour** | public + demand in the zone and its 3 nearest zones up to the last hour | With Solo's live counts |
 
-On the largest training window, the model is also refit with each group left out in turn, so the notebook shows what each group adds on its own. Run `validate_signals.ipynb` to get these numbers; they are not in the completed run above yet.
+What makes these results trustworthy:
+- **No hindsight weather.** Training uses the forecasts that existed at the time, not measured weather, because measured weather would make the backtest look better than live use.
+- **No peeking.** Every model is scored on the last 60 days, which it never trains on. Tuning (a 10-setting search, with the best 3 averaged) is scored only on a separate validation slice.
+- **Each group earns its place.** On the largest window, every feature group is removed in turn to measure what it adds on its own.
+- **More history.** It trains on 36 months of TLC data (about 260 million trips).
+
+**Why two tracks:** public trip data is published about two months late, so no public source can tell the API what happened an hour ago. The `solo_*` models use TLC trips as a stand-in for Solo's own live counts. The gap between `public` and `solo_hour` is what plugging Solo's data in would be worth.
+
+Run `validate_signals.ipynb` to get these numbers. It takes 60–90 minutes on Colab, or much less on a desktop. The completed run above is from the earlier model.
 
 ## Using it with your own data: seeing the covariates
 
@@ -95,6 +102,6 @@ The results go to `data/correlations.csv`.
 
 ## Next steps
 
-1. Run the latest notebook to measure the four new feature groups.
-2. Keep the groups that improve accuracy, and add the winning model to the live API.
-3. Run the correlation analysis on partner outcomes and log the live-only signals.
+1. Run the latest notebook to measure the upgraded models.
+2. Plug Solo's live demand counts into the next-hour model, which public data can't supply.
+3. Run the correlation analysis on Solo's outcomes, and log the live-only signals.
