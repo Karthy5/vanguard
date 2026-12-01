@@ -65,10 +65,10 @@ These signals are most useful joined to the outcomes a platform actually measure
 
 ## Next steps
 
-These are the improvements expected to help most, roughly in order:
-1. Holiday and special-day features.
+The model already uses zone, hour, weekday, month, US federal holidays and the day before each holiday, plus citywide rain. These are the improvements expected to help most, roughly in order:
+1. Recent-demand features: the same hour yesterday and last week in each zone.
 2. Event history (NYC permitted events) by zone and hour.
-3. Recent-demand features: the same hour yesterday and last week in each zone.
+3. NYC special days that aren't federal holidays, such as New Year's Eve, the Marathon and Thanksgiving week.
 4. Weather by borough instead of one reading for the whole city, plus snow and extreme cold.
 
 ## License
